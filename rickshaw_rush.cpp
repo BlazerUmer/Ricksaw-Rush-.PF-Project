@@ -2235,11 +2235,11 @@ void drawPauseMenu()
 
 void drawHighScores(int startY)
 {
-    drawCentered("HIGH SCORES", startY, 24, DARKBLUE);
+    drawCentered("HIGH SCORES", startY, 24, GOLD);
     for (int i = 0; i < MAX_SCORES; i++)
     {
         string row = to_string(i + 1) + ".  " + high_names[i] + "   Rs. " + to_string(high_scores[i]);
-        drawCentered(row, startY + 32 + i * 26, 22, BLACK);
+        drawCentered(row, startY + 32 + i * 26, 22, WHITE);
     }
 }
 
@@ -2247,13 +2247,13 @@ void drawStatsScreen()
 {
     ClearBackground(BLACK);
 
-    drawCentered("LIFETIME STATS", 48, 48, WHITE);
-    DrawLine(280, 108, 720, 108, Fade(WHITE, 0.4f));
+    drawCentered("LIFETIME STATS", 20, 48, WHITE);
+    DrawLine(280, 76, 720, 76, Fade(WHITE, 0.4f));
 
     int cardX = 200;
-    int cardY = 132;
+    int cardY = 90;
     int cardW = 600;
-    int cardH = 310;
+    int cardH = 240;
     DrawRectangleRounded({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, Fade(DARKGRAY, 0.25f));
     DrawRectangleRoundedLinesEx({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, 2.0f, Fade(WHITE, 0.45f));
 
@@ -2272,33 +2272,35 @@ void drawStatsScreen()
     string vBest = "Rs. " + to_string(stats[STAT_BEST_TRIP]);
     string vAvg = to_string(avg) + " s";
 
-    int y = 160;
-    int gap = 54;
+    int y = 108;
+    int gap = 44;
 
     drawString("Games played", labelX, y, 24, LIGHTGRAY);
     drawString(vGames, valueX - MeasureText(vGames.c_str(), 24), y, 24, WHITE);
-    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+    DrawLine(labelX, y + 34, valueX, y + 34, Fade(WHITE, 0.15f));
 
     y += gap;
     drawString("Total cash earned", labelX, y, 24, LIGHTGRAY);
     drawString(vCash, valueX - MeasureText(vCash.c_str(), 24), y, 24, GOLD);
-    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+    DrawLine(labelX, y + 34, valueX, y + 34, Fade(WHITE, 0.15f));
 
     y += gap;
     drawString("Total deliveries", labelX, y, 24, LIGHTGRAY);
     drawString(vDeliv, valueX - MeasureText(vDeliv.c_str(), 24), y, 24, WHITE);
-    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+    DrawLine(labelX, y + 34, valueX, y + 34, Fade(WHITE, 0.15f));
 
     y += gap;
     drawString("Best single trip", labelX, y, 24, LIGHTGRAY);
     drawString(vBest, valueX - MeasureText(vBest.c_str(), 24), y, 24, WHITE);
-    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+    DrawLine(labelX, y + 34, valueX, y + 34, Fade(WHITE, 0.15f));
 
     y += gap;
     drawString("Average delivery time", labelX, y, 24, LIGHTGRAY);
     drawString(vAvg, valueX - MeasureText(vAvg.c_str(), 24), y, 24, WHITE);
 
-    drawCentered("Press ENTER to go back", 490, 22, WHITE);
+    drawHighScores(350);
+
+    drawCentered("Press ENTER to go back", 555, 22, WHITE);
 }
 
 
