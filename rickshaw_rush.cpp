@@ -140,9 +140,21 @@ const int max_passenger_groups = 16;
 int passenger_group_id[64];
 int passenger_group_count = 0;
 
-//-- UI sound ----
+//-- sounds ----
 Sound uiClickSound = { 0 };
 bool uiClickLoaded = false;
+
+Sound pickupSound = { 0 };
+bool pickupSoundLoaded = false;
+
+Sound levelCompleteSound = { 0 };
+bool levelCompleteSoundLoaded = false;
+
+Sound engineSound = { 0 };
+bool engineSoundLoaded = false;
+
+Sound crashSound = { 0 };
+bool crashSoundLoaded = false;
 
 //--- skid marks (simple plain arrays) ----
 const int max_skids = 600;
@@ -189,11 +201,12 @@ int level = 1;
 float level_time = 90.0f;
 int level_target = 3;
 float level_max_speed = 20.0f;
-//Adjustable driving settings (changed from the Settings screen).
+//Adjustable driving and audio settings (changed from the Settings screen).
 float setting_max_speed = 1.0f;
 float setting_acceleration = 1.0f;
 float setting_braking = 1.0f;
 float setting_steering = 1.0f;
+float setting_volume = 1.0f;
 int settings_selection = 0;
 //-- mission ----
 int pickup_gate = 0;
@@ -246,11 +259,42 @@ int randomGateExcept(int excludedGate)
 void loadUISounds()
 {
     string clickPath = DATA_DIR + "sounds/button_click.wav";
+    if (!fileExists(clickPath)) clickPath = DATA_DIR + "sounds/button_click.ogg";
     if (fileExists(clickPath))
     {
         uiClickSound = LoadSound(clickPath.c_str());
         uiClickLoaded = (uiClickSound.frameCount > 0);
     }
+
+    string pickupPath = DATA_DIR + "sounds/passenger_pickup.ogg";
+    if (fileExists(pickupPath))
+    {
+        pickupSound = LoadSound(pickupPath.c_str());
+        pickupSoundLoaded = (pickupSound.frameCount > 0);
+    }
+
+    string levelPath = DATA_DIR + "sounds/level_complete.mp3";
+    if (fileExists(levelPath))
+    {
+        levelCompleteSound = LoadSound(levelPath.c_str());
+        levelCompleteSoundLoaded = (levelCompleteSound.frameCount > 0);
+    }
+
+    string enginePath = DATA_DIR + "sounds/rickshaw_engine.mp3";
+    if (fileExists(enginePath))
+    {
+        engineSound = LoadSound(enginePath.c_str());
+        engineSoundLoaded = (engineSound.frameCount > 0);
+    }
+
+    string crashPath = DATA_DIR + "sounds/crash.ogg";
+    if (fileExists(crashPath))
+    {
+        crashSound = LoadSound(crashPath.c_str());
+        crashSoundLoaded = (crashSound.frameCount > 0);
+    }
+
+    SetMasterVolume(setting_volume);
 }
 
 void unloadUISounds()
@@ -260,6 +304,27 @@ void unloadUISounds()
         UnloadSound(uiClickSound);
         uiClickLoaded = false;
     }
+    if (pickupSoundLoaded)
+    {
+        UnloadSound(pickupSound);
+        pickupSoundLoaded = false;
+    }
+    if (levelCompleteSoundLoaded)
+    {
+        UnloadSound(levelCompleteSound);
+        levelCompleteSoundLoaded = false;
+    }
+    if (engineSoundLoaded)
+    {
+        StopSound(engineSound);
+        UnloadSound(engineSound);
+        engineSoundLoaded = false;
+    }
+    if (crashSoundLoaded)
+    {
+        UnloadSound(crashSound);
+        crashSoundLoaded = false;
+    }
 }
 
 void playButtonClick()
@@ -268,6 +333,73 @@ void playButtonClick()
     {
         PlaySound(uiClickSound);
     }
+}
+
+void playPickupSound()
+{
+    if (pickupSoundLoaded)
+    {
+        PlaySound(pickupSound);
+    }
+}
+
+void playLevelCompleteSound()
+{
+    if (levelCompleteSoundLoaded)
+    {
+        PlaySound(levelCompleteSound);
+    }
+}
+
+void playCrashSound()
+{
+    if (crashSoundLoaded)
+    {
+        PlaySound(crashSound);
+    }
+}
+
+void updateEngineSound(bool active)
+{
+    if (!engineSoundLoaded) return;
+
+    if (!active)
+    {
+        if (IsSoundPlaying(engineSound))
+        {
+            StopSound(engineSound);
+        }
+        return;
+    }
+
+    if (!IsSoundPlaying(engineSound))
+    {
+        PlaySound(engineSound);
+    }
+
+    float maxSpd = level_max_speed * setting_max_speed;
+    if (maxSpd < 1.0f) maxSpd = 1.0f;
+
+    float speedRatio = fabs(speed) / maxSpd;
+    if (speedRatio > 1.0f) speedRatio = 1.0f;
+
+    bool accelerating = IsKeyDown(KEY_W) || (IsKeyDown(KEY_S) && speed <= 0.1f);
+    bool braking = (speed > 0.5f && IsKeyDown(KEY_S));
+
+    float pitch = 0.72f + speedRatio * 0.78f;
+    if (accelerating) pitch += 0.14f;
+    if (braking) pitch -= 0.14f;
+    if (pitch < 0.55f) pitch = 0.55f;
+    if (pitch > 1.80f) pitch = 1.80f;
+
+    float volume = 0.18f + speedRatio * 0.52f;
+    if (accelerating) volume += 0.15f;
+    if (braking) volume -= 0.08f;
+    if (volume < 0.12f) volume = 0.12f;
+    if (volume > 0.90f) volume = 0.90f;
+
+    SetSoundPitch(engineSound, pitch);
+    SetSoundVolume(engineSound, volume);
 }
 
 
@@ -1292,6 +1424,7 @@ void updatePassenger(float dt, float px, float pz)
         {                                   //no passenger and picks up a passenger
             has_passenger = true;
             mission_time = 0.0f;
+            playPickupSound();
 
             //Selects a different drop-off gate
             drop_gate = randomGateExcept(pickup_gate);
@@ -1426,6 +1559,7 @@ void updateGame(float dt)
     {
         hits++;
         cash -= HIT_FINE;
+        playCrashSound();
 
         //prevents money from becoming negative.
         if (cash < 0)
@@ -1450,6 +1584,10 @@ void updateGame(float dt)
 void finishRun(int& state, bool won)
 {
     run_won = won;
+    if (won)
+    {
+        playLevelCompleteSound();
+    }
 
     //Updates total player statistics.
     stats[STAT_GAMES]++;
@@ -1740,30 +1878,46 @@ void drawSettingsScreen()
 {
     ClearBackground(BLACK);
 
-    drawCentered("SETTINGS", 45, 50, GREEN);
-    drawCentered("Use UP/DOWN to select and LEFT/RIGHT to adjust", 105, 21, GREEN);
+    drawCentered("SETTINGS", 38, 48, GREEN);
+    drawCentered("Use UP/DOWN to select and LEFT/RIGHT to adjust", 92, 20, GREEN);
 
     //adds > arrow on selected option so all text stays green
     string maxLine = "Maximum speed: " + to_string((int)(setting_max_speed * 100.0f)) + "%";
     string accelLine = "Acceleration: " + to_string((int)(setting_acceleration * 100.0f)) + "%";
     string brakeLine = "Braking power: " + to_string((int)(setting_braking * 100.0f)) + "%";
     string steerLine = "Steering sensitivity: " + to_string((int)(setting_steering * 100.0f)) + "%";
+    string volLine = "Sound volume: " + to_string((int)(setting_volume * 100.0f)) + "%";
 
     if (settings_selection == 0) maxLine = "> " + maxLine + " <";
     else if (settings_selection == 1) accelLine = "> " + accelLine + " <";
     else if (settings_selection == 2) brakeLine = "> " + brakeLine + " <";
     else if (settings_selection == 3) steerLine = "> " + steerLine + " <";
+    else if (settings_selection == 4) volLine = "> " + volLine + " <";
 
-    drawCentered(maxLine, 175, 27, GREEN);
-    drawCentered(accelLine, 225, 27, GREEN);
-    drawCentered(brakeLine, 275, 27, GREEN);
-    drawCentered(steerLine, 325, 27, GREEN);
+    drawCentered(maxLine, 148, 25, GREEN);
+    drawCentered(accelLine, 192, 25, GREEN);
+    drawCentered(brakeLine, 236, 25, GREEN);
+    drawCentered(steerLine, 280, 25, GREEN);
+    drawCentered(volLine, 324, 25, GREEN);
 
-    drawCentered("CONTROLS", 385, 24, GREEN);
-    drawCentered("W = Accelerate    S = Brake / Reverse", 420, 20, GREEN);
-    drawCentered("A = Turn Left    D = Turn Right    P = Pause", 450, 20, GREEN);
+    //Sound volume bar centered below the volume percentage
+    int barWidth = 280;
+    int barHeight = 16;
+    int barX = (GetScreenWidth() - barWidth) / 2;
+    int barY = 356;
+    float volRatio = setting_volume;
+    if (volRatio < 0.0f) volRatio = 0.0f;
+    if (volRatio > 1.0f) volRatio = 1.0f;
+
+    DrawRectangle(barX, barY, barWidth, barHeight, Fade(DARKGREEN, 0.35f));
+    DrawRectangle(barX, barY, (int)(barWidth * volRatio), barHeight, GREEN);
+    DrawRectangleLines(barX, barY, barWidth, barHeight, GREEN);
+
+    drawCentered("CONTROLS", 392, 23, GREEN);
+    drawCentered("W = Accelerate    S = Brake / Reverse", 424, 20, GREEN);
+    drawCentered("A = Turn Left    D = Turn Right    P = Pause", 452, 20, GREEN);
     drawCentered("R = Reset settings", 480, 20, GREEN);
-    drawCentered("Press ESC or ENTER to return", 540, 22, GREEN);
+    drawCentered("Press ESC or ENTER to return", 538, 22, GREEN);
 }
 
 void drawWastedScreen()
@@ -2161,15 +2315,15 @@ int main()
             if (IsKeyPressed(KEY_UP))
             {
                 settings_selection--;
-                if (settings_selection < 0) settings_selection = 3;
+                if (settings_selection < 0) settings_selection = 4;
             }
             else if (IsKeyPressed(KEY_DOWN))
             {
                 settings_selection++;
-                if (settings_selection > 3) settings_selection = 0;
+                if (settings_selection > 4) settings_selection = 0;
             }
 
-            //sadjst the selected setting.
+            //Adjust the selected setting.
             if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT))
             {
                 float change = 0.1f;
@@ -2199,19 +2353,31 @@ int main()
                     if (setting_steering < 0.5f) setting_steering = 0.5f;
                     if (setting_steering > 1.5f) setting_steering = 1.5f;
                 }
+                else if (settings_selection == 4)
+                {
+                    setting_volume += change;
+                    if (setting_volume < 0.0f) setting_volume = 0.0f;
+                    if (setting_volume > 1.0f) setting_volume = 1.0f;
+                    SetMasterVolume(setting_volume);
+                    playButtonClick();
+                }
             }
 
-            //Restore default driving settings.
+            //Restore default driving and audio settings.
             if (IsKeyPressed(KEY_R))
             {
                 setting_max_speed = 1.0f;
                 setting_acceleration = 1.0f;
                 setting_braking = 1.0f;
                 setting_steering = 1.0f;
+                setting_volume = 1.0f;
+                SetMasterVolume(setting_volume);
+                playButtonClick();
             }
 
             if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_ENTER))
             {
+                playButtonClick();
                 state = menu;
             }
         }
@@ -2236,6 +2402,7 @@ int main()
                 {
                     if (level < max_levels)
                     {
+                        playLevelCompleteSound();
                         state = level_compl;
                     }
                     else
@@ -2303,6 +2470,8 @@ int main()
             }
         }
 
+        updateEngineSound(state == play);
+
         //------ draw ----------
         BeginDrawing();
         ClearBackground(sky_fog_color);
@@ -2368,7 +2537,7 @@ int main()
         else if (state == over)
         {
             if (run_won)
-         //winning screen
+                //winning screen
             {
                 ClearBackground(DARKGREEN);
                 drawCentered("MISSION COMPLETE!", 130, 55, GOLD);
