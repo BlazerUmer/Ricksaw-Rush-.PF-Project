@@ -1,0 +1,4 @@
+# Level 1 - warm-up
+TIME 90
+DELIVERIES 3
+MAX_SPEED 20

@@ -1,0 +1,4 @@
+# Level 2 - faster rickshaw, less time
+TIME 80
+DELIVERIES 4
+MAX_SPEED 22

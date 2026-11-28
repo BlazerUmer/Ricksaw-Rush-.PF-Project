@@ -1,0 +1,13 @@
+# Rickshaw Rush map data. Units: metres. Coordinates are already in raylib axes (x, y up, z).
+# Model files: facing +Z at heading 0. Heading formula: forward = (sin(h), cos(h)) in (x,z).
+GROUND_Y 0.25
+ROAD_Y 0.31
+MAP_BOUNDS_XZ -542.2 314.1 -14.6 943.5
+RICKSHAW_START -228.12 0.31 773.10 HEADING_DEG 164.0
+GATE bhatti -409.75 0.31 646.80
+GATE delhi -278.14 0.31 765.19
+# GATE lohari NOT PLACED ON THE MAP YET (the gate object sits near world origin, outside the map)
+GATE mori -319.11 0.31 537.56
+PICKUP bhatti -406.53 0.31 648.69
+PICKUP delhi -278.14 0.31 765.19
+PICKUP mori -319.11 0.31 537.56

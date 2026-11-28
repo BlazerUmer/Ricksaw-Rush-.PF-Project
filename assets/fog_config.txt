@@ -1,0 +1,27 @@
+# Rickshaw Rush fog settings.  Edit, save, then press F5 in the game to reload.
+# Anything after a # on a line is ignored.
+
+FOG_ENABLED 1
+
+# 0 = linear (uses FOG_START / FOG_END), 1 = exponential, 2 = exponential squared (clear nearby, thick far away)
+FOG_MODE 2
+
+# colour as red green blue, 0-255 (also used as the sky/background colour)
+FOG_COLOR 190 200 210
+
+# modes 1 and 2: bigger = thicker fog.  0.003 light haze, 0.006 medium, 0.015 heavy
+FOG_DENSITY 0.006
+
+# mode 0 only: fog starts at FOG_START metres and is solid at FOG_END metres
+FOG_START 40
+FOG_END 220
+
+# fog is thickest at HEIGHT_BASE and thins out going up. 0 falloff = same fog at every height
+HEIGHT_BASE 0
+HEIGHT_FALLOFF 0.02
+
+# Local thick-fog areas (up to 8): ZONE x z radius extraDensity
+# x and z are in the same raylib coordinates as map_data.txt (z = -Blender y).
+# extraDensity is added to FOG_DENSITY inside the circle and fades to nothing at the edge.
+# Example: a foggy patch around the Bhatti gate (uncomment to try)
+# ZONE -409.7 646.8 80 0.02
