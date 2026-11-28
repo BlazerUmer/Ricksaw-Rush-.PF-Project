@@ -67,6 +67,7 @@ git lfs pull
 - **S / Down Arrow:** Brake / Reverse
 - **A / D or Left / Right Arrows:** Steer
 - **Mouse / Enter:** Menu navigation
+- **P:** Pause
 
 ## License
 Created as a Programming Fundamentals (PF) 3D game project.
