@@ -74,5 +74,5 @@ Download the latest zip from the **Releases** page, extract it, and run the `.ex
 
 ## License
 Created as a Programming Fundamentals (PF) 3D game project.
-Sound Effects were taken from Kennys and Pixabay, 2-3 royalty free models were taken from sketchfab.
+Sound Effects were taken from Kennys and Pixabay, 2-3 royalty free models were taken from sketchfab. OSM map data was used.
 Everything else was done by us.
