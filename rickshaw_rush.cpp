@@ -1874,50 +1874,65 @@ void drawPassenger(float px, float pz)
         }
     }
 }
+
 void drawSettingsScreen()
 {
     ClearBackground(BLACK);
 
-    drawCentered("SETTINGS", 38, 48, GREEN);
-    drawCentered("Use UP/DOWN to select and LEFT/RIGHT to adjust", 92, 20, GREEN);
+    drawCentered("SETTINGS", 28, 48, WHITE);
+    drawCentered("Use UP/DOWN to select and LEFT/RIGHT to adjust", 82, 18, LIGHTGRAY);
 
-    //adds > arrow on selected option so all text stays green
+    int cardX = 180;
+    int cardY = 115;
+    int cardW = 640;
+    int cardH = 262;
+    DrawRectangleRounded({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, Fade(DARKGRAY, 0.25f));
+    DrawRectangleRoundedLinesEx({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, 2.0f, Fade(WHITE, 0.45f));
+
     string maxLine = "Maximum speed: " + to_string((int)(setting_max_speed * 100.0f)) + "%";
     string accelLine = "Acceleration: " + to_string((int)(setting_acceleration * 100.0f)) + "%";
     string brakeLine = "Braking power: " + to_string((int)(setting_braking * 100.0f)) + "%";
     string steerLine = "Steering sensitivity: " + to_string((int)(setting_steering * 100.0f)) + "%";
     string volLine = "Sound volume: " + to_string((int)(setting_volume * 100.0f)) + "%";
 
-    if (settings_selection == 0) maxLine = "> " + maxLine + " <";
-    else if (settings_selection == 1) accelLine = "> " + accelLine + " <";
-    else if (settings_selection == 2) brakeLine = "> " + brakeLine + " <";
-    else if (settings_selection == 3) steerLine = "> " + steerLine + " <";
-    else if (settings_selection == 4) volLine = "> " + volLine + " <";
+    Color c0 = WHITE, c1 = WHITE, c2 = WHITE, c3 = WHITE, c4 = WHITE;
+    if (settings_selection == 0) { maxLine = ">  " + maxLine + "  <"; c0 = GOLD; }
+    else if (settings_selection == 1) { accelLine = ">  " + accelLine + "  <"; c1 = GOLD; }
+    else if (settings_selection == 2) { brakeLine = ">  " + brakeLine + "  <"; c2 = GOLD; }
+    else if (settings_selection == 3) { steerLine = ">  " + steerLine + "  <"; c3 = GOLD; }
+    else if (settings_selection == 4) { volLine = ">  " + volLine + "  <"; c4 = GOLD; }
 
-    drawCentered(maxLine, 148, 25, GREEN);
-    drawCentered(accelLine, 192, 25, GREEN);
-    drawCentered(brakeLine, 236, 25, GREEN);
-    drawCentered(steerLine, 280, 25, GREEN);
-    drawCentered(volLine, 324, 25, GREEN);
+    int rowY[5] = { 132, 174, 216, 258, 300 };
+    DrawRectangleRounded({ (float)(cardX + 24), (float)(rowY[settings_selection] - 6), (float)(cardW - 48), 36.0f }, 0.2f, 6, Fade(WHITE, 0.12f));
 
-    //Sound volume bar centered below the volume percentage
+    drawCentered(maxLine, rowY[0], 24, c0);
+    drawCentered(accelLine, rowY[1], 24, c1);
+    drawCentered(brakeLine, rowY[2], 24, c2);
+    drawCentered(steerLine, rowY[3], 24, c3);
+    drawCentered(volLine, rowY[4], 24, c4);
+
     int barWidth = 280;
-    int barHeight = 16;
+    int barHeight = 14;
     int barX = (GetScreenWidth() - barWidth) / 2;
-    int barY = 356;
+    int barY = 342;
     float volRatio = setting_volume;
     if (volRatio < 0.0f) volRatio = 0.0f;
     if (volRatio > 1.0f) volRatio = 1.0f;
 
-    DrawRectangle(barX, barY, barWidth, barHeight, Fade(DARKGREEN, 0.35f));
-    DrawRectangle(barX, barY, (int)(barWidth * volRatio), barHeight, GREEN);
-    DrawRectangleLines(barX, barY, barWidth, barHeight, GREEN);
+    DrawRectangle(barX, barY, barWidth, barHeight, Fade(WHITE, 0.15f));
+    DrawRectangle(barX, barY, (int)(barWidth * volRatio), barHeight, (settings_selection == 4) ? GOLD : WHITE);
+    DrawRectangleLines(barX, barY, barWidth, barHeight, WHITE);
 
-    drawCentered("CONTROLS", 392, 23, GREEN);
-    drawCentered("W = Accelerate    S = Brake / Reverse", 424, 20, GREEN);
-    drawCentered("A = Turn Left    D = Turn Right    P = Pause", 452, 20, GREEN);
-    drawCentered("R = Reset settings", 480, 20, GREEN);
-    drawCentered("Press ESC or ENTER to return", 538, 22, GREEN);
+    int ctrlY = 392;
+    int ctrlH = 122;
+    DrawRectangleRounded({ (float)cardX, (float)ctrlY, (float)cardW, (float)ctrlH }, 0.1f, 8, Fade(DARKGRAY, 0.2f));
+    DrawRectangleRoundedLinesEx({ (float)cardX, (float)ctrlY, (float)cardW, (float)ctrlH }, 0.1f, 8, 1.5f, Fade(WHITE, 0.3f));
+
+    drawCentered("CONTROLS", 402, 22, WHITE);
+    drawCentered("W = Accelerate    |    S = Brake / Reverse", 434, 19, LIGHTGRAY);
+    drawCentered("A = Left   |   D = Right   |   P = Pause   |   R = Reset", 464, 19, LIGHTGRAY);
+
+    drawCentered("Press ESC or ENTER to return", 542, 22, WHITE);
 }
 
 void drawWastedScreen()
@@ -2232,7 +2247,15 @@ void drawStatsScreen()
 {
     ClearBackground(BLACK);
 
-    drawCentered("LIFETIME STATS", 70, 42, GREEN);
+    drawCentered("LIFETIME STATS", 48, 48, WHITE);
+    DrawLine(280, 108, 720, 108, Fade(WHITE, 0.4f));
+
+    int cardX = 200;
+    int cardY = 132;
+    int cardW = 600;
+    int cardH = 310;
+    DrawRectangleRounded({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, Fade(DARKGRAY, 0.25f));
+    DrawRectangleRoundedLinesEx({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, 2.0f, Fade(WHITE, 0.45f));
 
     int avg = 0;
     if (stats[STAT_DELIVERIES] > 0)
@@ -2240,12 +2263,42 @@ void drawStatsScreen()
         avg = stats[STAT_TRIP_TIME] / stats[STAT_DELIVERIES];
     }
 
-    drawCentered("Games played: " + to_string(stats[STAT_GAMES]), 170, 28, GREEN);
-    drawCentered("Total cash earned: Rs. " + to_string(stats[STAT_CASH]), 215, 28, GREEN);
-    drawCentered("Total deliveries: " + to_string(stats[STAT_DELIVERIES]), 260, 28, GREEN);
-    drawCentered("Best single trip: Rs. " + to_string(stats[STAT_BEST_TRIP]), 305, 28, GREEN);
-    drawCentered("Average delivery time: " + to_string(avg) + " s", 350, 28, GREEN);
-    drawCentered("Press ENTER to go back", 470, 24, GREEN);
+    int labelX = cardX + 45;
+    int valueX = cardX + cardW - 45;
+
+    string vGames = to_string(stats[STAT_GAMES]);
+    string vCash = "Rs. " + to_string(stats[STAT_CASH]);
+    string vDeliv = to_string(stats[STAT_DELIVERIES]);
+    string vBest = "Rs. " + to_string(stats[STAT_BEST_TRIP]);
+    string vAvg = to_string(avg) + " s";
+
+    int y = 160;
+    int gap = 54;
+
+    drawString("Games played", labelX, y, 24, LIGHTGRAY);
+    drawString(vGames, valueX - MeasureText(vGames.c_str(), 24), y, 24, WHITE);
+    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+
+    y += gap;
+    drawString("Total cash earned", labelX, y, 24, LIGHTGRAY);
+    drawString(vCash, valueX - MeasureText(vCash.c_str(), 24), y, 24, GOLD);
+    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+
+    y += gap;
+    drawString("Total deliveries", labelX, y, 24, LIGHTGRAY);
+    drawString(vDeliv, valueX - MeasureText(vDeliv.c_str(), 24), y, 24, WHITE);
+    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+
+    y += gap;
+    drawString("Best single trip", labelX, y, 24, LIGHTGRAY);
+    drawString(vBest, valueX - MeasureText(vBest.c_str(), 24), y, 24, WHITE);
+    DrawLine(labelX, y + 36, valueX, y + 36, Fade(WHITE, 0.15f));
+
+    y += gap;
+    drawString("Average delivery time", labelX, y, 24, LIGHTGRAY);
+    drawString(vAvg, valueX - MeasureText(vAvg.c_str(), 24), y, 24, WHITE);
+
+    drawCentered("Press ENTER to go back", 490, 22, WHITE);
 }
 
 
@@ -2253,6 +2306,7 @@ void drawStatsScreen()
 
 int main()
 {
+    //start window and audio so things dont crash maybe
     InitWindow(1000, 600, "Rickshaw Rush: Lahore");
     InitAudioDevice();
     rlSetClipPlanes(0.5, 1000.0);
@@ -2283,6 +2337,7 @@ int main()
 
     int state = menu;
 
+    //main loop where everything runs until user closes it
     while (!WindowShouldClose())
     {
         float dt = GetFrameTime();
@@ -2470,6 +2525,7 @@ int main()
             }
         }
 
+        //keep engine sound matching if we playing or not
         updateEngineSound(state == play);
 
         //------ draw ----------
@@ -2550,9 +2606,11 @@ int main()
             }
         }
 
+        //let user type there name if they got high scroe
         EndDrawing();
     }
 
+    //clean up stuff before program exit
     unloadModels();
     unloadUISounds();
     if (menuBackground.id > 0)
