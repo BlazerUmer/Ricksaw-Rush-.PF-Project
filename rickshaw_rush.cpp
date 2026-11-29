@@ -8,6 +8,8 @@
 #include <sstream>
 #include <string>
 using namespace std;
+#define GetScreenWidth() 1000
+#define GetScreenHeight() 600
 //assests is file where all models are stored it the intial positon from which files are accessed 
 //
 const string DATA_DIR = string(GetApplicationDirectory()) + "assets/";
@@ -1885,7 +1887,7 @@ void drawSettingsScreen()
     int cardX = 180;
     int cardY = 115;
     int cardW = 640;
-    int cardH = 262;
+    int cardH = 270;
     DrawRectangleRounded({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, Fade(DARKGRAY, 0.25f));
     DrawRectangleRoundedLinesEx({ (float)cardX, (float)cardY, (float)cardW, (float)cardH }, 0.08f, 8, 2.0f, Fade(WHITE, 0.45f));
 
@@ -1894,15 +1896,17 @@ void drawSettingsScreen()
     string brakeLine = "Braking power: " + to_string((int)(setting_braking * 100.0f)) + "%";
     string steerLine = "Steering sensitivity: " + to_string((int)(setting_steering * 100.0f)) + "%";
     string volLine = "Sound volume: " + to_string((int)(setting_volume * 100.0f)) + "%";
+    string fsLine = string("Fullscreen: ") + (IsWindowFullscreen() ? "ON" : "OFF");
 
-    Color c0 = WHITE, c1 = WHITE, c2 = WHITE, c3 = WHITE, c4 = WHITE;
+    Color c0 = WHITE, c1 = WHITE, c2 = WHITE, c3 = WHITE, c4 = WHITE, c5 = WHITE;
     if (settings_selection == 0) { maxLine = ">  " + maxLine + "  <"; c0 = GOLD; }
     else if (settings_selection == 1) { accelLine = ">  " + accelLine + "  <"; c1 = GOLD; }
     else if (settings_selection == 2) { brakeLine = ">  " + brakeLine + "  <"; c2 = GOLD; }
     else if (settings_selection == 3) { steerLine = ">  " + steerLine + "  <"; c3 = GOLD; }
     else if (settings_selection == 4) { volLine = ">  " + volLine + "  <"; c4 = GOLD; }
+    else if (settings_selection == 5) { fsLine = ">  " + fsLine + "  <"; c5 = GOLD; }
 
-    int rowY[5] = { 132, 174, 216, 258, 300 };
+    int rowY[6] = { 132, 174, 216, 258, 300, 350 };
     DrawRectangleRounded({ (float)(cardX + 24), (float)(rowY[settings_selection] - 6), (float)(cardW - 48), 36.0f }, 0.2f, 6, Fade(WHITE, 0.12f));
 
     drawCentered(maxLine, rowY[0], 24, c0);
@@ -1910,11 +1914,12 @@ void drawSettingsScreen()
     drawCentered(brakeLine, rowY[2], 24, c2);
     drawCentered(steerLine, rowY[3], 24, c3);
     drawCentered(volLine, rowY[4], 24, c4);
+    drawCentered(fsLine, rowY[5], 24, c5);
 
     int barWidth = 280;
     int barHeight = 14;
     int barX = (GetScreenWidth() - barWidth) / 2;
-    int barY = 342;
+    int barY = 328;
     float volRatio = setting_volume;
     if (volRatio < 0.0f) volRatio = 0.0f;
     if (volRatio > 1.0f) volRatio = 1.0f;
@@ -2213,6 +2218,7 @@ void drawHUD()
     drawString("W/S drive + reverse, A/D steer, P pause", 10, GetScreenHeight() - 28, 18, DARKBLUE);
     drawString("Fares: Rs. " + to_string(REWARD_SHORT) + " / " + to_string(REWARD_MEDIUM) + " / " + to_string(REWARD_LONG)
         + " (drops to " + to_string((int)(MIN_MOOD * 100)) + "% if you are slow)", 10, GetScreenHeight() - 52, 16, DARKGREEN);
+    drawString("Press P for Pause Menu.",10, GetScreenHeight() - 72, 16, DARKBLUE);
 
     drawMiniMap();
     drawDirectionArrow();
@@ -2310,6 +2316,10 @@ int main()
 {
     //start window and audio so things dont crash maybe
     InitWindow(1000, 600, "Rickshaw Rush: Lahore");
+    SetExitKey(KEY_NULL);
+    //pressing esc does not exit now
+    RenderTexture2D target = LoadRenderTexture(1000, 600);
+    SetTextureFilter(target.texture, TEXTURE_FILTER_BILINEAR);
     InitAudioDevice();
     rlSetClipPlanes(0.5, 1000.0);
     SetTargetFPS(60);
@@ -2344,6 +2354,15 @@ int main()
     {
         float dt = GetFrameTime();
 
+        float winW = (float)(GetScreenWidth)();
+        float winH = (float)(GetScreenHeight)();
+        float winScale = winW / 1000.0f;
+        if (winH / 600.0f < winScale) winScale = winH / 600.0f;
+        float winX = (winW - 1000.0f * winScale) * 0.5f;
+        float winY = (winH - 600.0f * winScale) * 0.5f;
+        SetMouseOffset((int)(-winX), (int)(-winY));
+        SetMouseScale(1.0f / winScale, 1.0f / winScale);
+
         // ---------- update ----------
         if (state == menu)
         {
@@ -2372,12 +2391,12 @@ int main()
             if (IsKeyPressed(KEY_UP))
             {
                 settings_selection--;
-                if (settings_selection < 0) settings_selection = 4;
+                if (settings_selection < 0) settings_selection = 5;
             }
             else if (IsKeyPressed(KEY_DOWN))
             {
                 settings_selection++;
-                if (settings_selection > 4) settings_selection = 0;
+                if (settings_selection > 5) settings_selection = 0;
             }
 
             //Adjust the selected setting.
@@ -2416,6 +2435,11 @@ int main()
                     if (setting_volume < 0.0f) setting_volume = 0.0f;
                     if (setting_volume > 1.0f) setting_volume = 1.0f;
                     SetMasterVolume(setting_volume);
+                    playButtonClick();
+                }
+                else if (settings_selection == 5)
+                {
+                    ToggleFullscreen();
                     playButtonClick();
                 }
             }
@@ -2532,6 +2556,7 @@ int main()
 
         //------ draw ----------
         BeginDrawing();
+        BeginTextureMode(target);
         ClearBackground(sky_fog_color);
 
         if (state == menu)
@@ -2609,6 +2634,9 @@ int main()
         }
 
         //let user type there name if they got high scroe
+        EndTextureMode();
+        ClearBackground(BLACK);
+        DrawTexturePro(target.texture, { 0.0f, 0.0f, 1000.0f, -600.0f }, { winX, winY, 1000.0f * winScale, 600.0f * winScale }, { 0.0f, 0.0f }, 0.0f, WHITE);
         EndDrawing();
     }
 
@@ -2619,6 +2647,7 @@ int main()
     {
         UnloadTexture(menuBackground);
     }
+    UnloadRenderTexture(target);
     CloseAudioDevice();
     CloseWindow();
     return 0;
