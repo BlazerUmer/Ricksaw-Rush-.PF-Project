@@ -27,14 +27,12 @@ A 3D arcade driving and passenger delivery game built in **C++** with **Raylib**
 │   │   ├── rickshaw_engine.mp3
 │   │   ├── crash.ogg
 │   │   └── level_completion.mp3
+│   │   └── button_click.ogg
+│   │   └── passenger_pickup.ogg
 │   ├── collision_walls.txt
 │   ├── centerline_dashes.txt
 │   ├── rickshaw_map.glb
 │   ├── rickshaw_main.glb
-│   ├── left_wheel.glb
-│   ├── right_wheel.glb
-│   ├── passenger_male.glb
-│   ├── passenger_female.glb
 │   └── passengers.glb
 ├── main.cpp
 ├── rickshaw_rush.cpp
