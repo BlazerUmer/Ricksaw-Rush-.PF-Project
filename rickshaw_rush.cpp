@@ -590,10 +590,13 @@ bool loadLevel(int n)
     file.close();
     return true;
 }
-
+//kind of complex. it is distance based linear fog
+//and uses GLSL  Version 330 which is used for shaders
 //simple shader for distnce fog + cutting out trasparent tree leaf edges
 void setupFogShader()
 {
+    //basically looks at how far pixels are from camera and blends them together into grey fog
+    //Vertex shader: moves each 3D vertex to screen space and passes world position to fragment shader
     const char* vertCode =
         "#version 330\n"
         "in vec3 vertexPosition;\n"
@@ -606,12 +609,12 @@ void setupFogShader()
         "out vec4 fragColor;\n"
         "void main()\n"
         "{\n"
-        "    worldPos = vec3(matModel * vec4(vertexPosition, 1.0));\n"
+        "    worldPos = vec3(matModel * vec4(vertexPosition, 1.0));\n"//actual 3d position on map
         "    fragTexCoord = vertexTexCoord;\n"
         "    fragColor = vertexColor;\n"
         "    gl_Position = mvp * vec4(vertexPosition, 1.0);\n"
         "}\n";
-
+    //fragment shader: runs per pixel to cut out transparent edges and blend distant pixels into fog
     const char* fragCode =
         "#version 330\n"
         "in vec3 worldPos;\n"
@@ -629,7 +632,7 @@ void setupFogShader()
         "    vec4 texel = texture(texture0, fragTexCoord);\n"
         "    if (texel.a < 0.5) discard;\n"
         "    vec4 base = texel * colDiffuse * fragColor;\n"
-        "    float dist = distance(camPos, worldPos);\n"
+        "    float dist = distance(camPos, worldPos);\n"    //how far this pixel is from the camera
         "    float fogFactor = clamp((dist - fogStart) / (fogEnd - fogStart), 0.0, 1.0);\n"
         "    finalColor = mix(base, fogColor, fogFactor);\n"
         "}\n";
@@ -642,6 +645,7 @@ void setupFogShader()
         fog_start_loc = GetShaderLocation(fog_shader, "fogStart");
         fog_end_loc = GetShaderLocation(fog_shader, "fogEnd");
 
+        //send constant fog settings once
         SetShaderValue(fog_shader, fog_color_loc, fog_color, SHADER_UNIFORM_VEC4);
         SetShaderValue(fog_shader, fog_start_loc, &fog_start, SHADER_UNIFORM_FLOAT);
         SetShaderValue(fog_shader, fog_end_loc, &fog_end, SHADER_UNIFORM_FLOAT);
@@ -678,8 +682,10 @@ bool loadModels()
     rickshaw_model = LoadModel(rickshawPath.c_str());
     passenger_model = LoadModel(passengerPath.c_str());
 
-    //group meshes that overlap in XZ so multi-material parts (head, shirt, pants) stay together
+    //A single passenger in Blender can have separate meshes (head, shirt, pants).
+    //Group meshes that overlap on the ground (XZ) so one person stays together as one unit.
     int count = passenger_model.meshCount;
+
     if (count > 64) count = 64;
 
     BoundingBox boxes[64];
@@ -688,6 +694,7 @@ bool loadModels()
 
     for (int m = 0; m < count; m++)
     {
+        //find the horizontal center (X, Z) of this mesh
         boxes[m] = GetMeshBoundingBox(passenger_model.meshes[m]);
         float cx = (boxes[m].min.x + boxes[m].max.x) * 0.5f;
         float cz = (boxes[m].min.z + boxes[m].max.z) * 0.5f;
@@ -710,6 +717,7 @@ bool loadModels()
             assigned = passenger_group_count++;
             groupBoxes[assigned] = boxes[m];
         }
+        //expand the character's combined bounding box to include this body part
         else if (assigned != -1)
         {
             if (boxes[m].min.x < groupBoxes[assigned].min.x) groupBoxes[assigned].min.x = boxes[m].min.x;
@@ -719,7 +727,7 @@ bool loadModels()
             if (boxes[m].max.y > groupBoxes[assigned].max.y) groupBoxes[assigned].max.y = boxes[m].max.y;
             if (boxes[m].max.z > groupBoxes[assigned].max.z) groupBoxes[assigned].max.z = boxes[m].max.z;
         }
-        passenger_group_id[m] = assigned;
+        passenger_group_id[m] = assigned; //save which character this mesh belongs to
     }
 
     //normalize each complete character group to 1.75m tall centered at (0, bottom, 0)
@@ -733,13 +741,15 @@ bool loadModels()
         float minY = groupBoxes[g].min.y;
         float height = groupBoxes[g].max.y - groupBoxes[g].min.y;
         float scale = (height > 0.0001f) ? (1.75f / height) : 1.0f;
-
+        
+        //shift and scale every vertex so all passengers spawn at the exact same size and ground level
         for (int v = 0; v < passenger_model.meshes[m].vertexCount; v++)
         {
             passenger_model.meshes[m].vertices[v * 3 + 0] = (passenger_model.meshes[m].vertices[v * 3 + 0] - cx) * scale;
             passenger_model.meshes[m].vertices[v * 3 + 1] = (passenger_model.meshes[m].vertices[v * 3 + 1] - minY) * scale;
             passenger_model.meshes[m].vertices[v * 3 + 2] = (passenger_model.meshes[m].vertices[v * 3 + 2] - cz) * scale;
         }
+        //upload position to gpu
         UpdateMeshBuffer(passenger_model.meshes[m], 0, passenger_model.meshes[m].vertices,
             passenger_model.meshes[m].vertexCount * 3 * sizeof(float), 0);
     }
@@ -1861,7 +1871,7 @@ void drawMainMenu(bool modelsLoadedOK)
         DrawText("Game models could not load!", 20, 17, 20, RED);
     }
 }
-
+//draws all meshes belonging to the currently selected passenger group at (px, road_y, pz)
 void drawPassenger(float px, float pz)
 {
     if (passenger_model.meshCount > 0 && passenger_group_count > 0)
@@ -1869,10 +1879,10 @@ void drawPassenger(float px, float pz)
         int group = passenger_mesh % passenger_group_count;
         int count = passenger_model.meshCount;
         if (count > 64) count = 64;
-
         Matrix transform = MatrixTranslate(px, road_y, pz);
         for (int m = 0; m < count; m++)
         {
+            //only draw meshes that belong to this chosen character
             if (passenger_group_id[m] == group)
             {
                 DrawMesh(passenger_model.meshes[m], passenger_model.materials[passenger_model.meshMaterial[m]], transform);
@@ -1999,6 +2009,12 @@ void drawSkidMarks()
 void drawWorld(const Camera3D& cam)
 {
     //update camera positon for distnce fog shader
+    //send current camera position every frame so fog distance updates as the camera moves
+    if (fog_shader.id > 0 && fog_cam_loc >= 0)
+    {
+        float camPos[3] = { cam.position.x, cam.position.y, cam.position.z };
+        SetShaderValue(fog_shader, fog_cam_loc, camPos, SHADER_UNIFORM_VEC3);
+    }
     if (fog_shader.id > 0 && fog_cam_loc >= 0)
     {
         float camPos[3] = { cam.position.x, cam.position.y, cam.position.z };
