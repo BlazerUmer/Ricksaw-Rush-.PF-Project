@@ -67,9 +67,9 @@ git lfs pull
 Download the latest zip from the **Releases** page, extract it, and run the `.exe`. Keep the `assets` folder next to it.
 
 ## Controls
-- **W / Up Arrow:** Accelerate
-- **S / Down Arrow:** Brake / Reverse
-- **A / D or Left / Right Arrows:** Steer
+- **W:** Accelerate
+- **S:** Brake / Reverse
+- **A / D:** Steer
 - **Mouse / Enter:** Menu navigation
 - **P:** Pause
 
