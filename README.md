@@ -10,6 +10,7 @@ A 3D arcade driving and passenger delivery game built in **C++** with **Raylib**
 - **5-Passenger Delivery Loop:** Pick up passengers across the map and drop them off at target destination zones before the timer expires.
 - **Audio & Atmosphere:** Dynamic engine sound (`rickshaw_engine.mp3`), crash effects (`crash.ogg`), level completion audio (`level_completion.mp3`), custom GLSL fog shader, live minimap HUD, and a custom main menu screen (`main_menu.png`).
 - **Collision & Road Guidance:** Boundary and obstacle collision system driven by `collision_walls.txt` alongside road centerline dashes (`centerline_dashes.txt`).
+- **FullScreen Button** In settings a fullscreen button is available.
 
 ## Tech Stack
 - **Language:** C++
