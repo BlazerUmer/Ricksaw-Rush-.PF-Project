@@ -257,7 +257,7 @@ int randomGateExcept(int excludedGate)
     } while (selected == excludedGate);
     return selected;
 }
-
+//=====sounds====
 void loadUISounds()
 {
     string clickPath = DATA_DIR + "sounds/button_click.wav";
@@ -299,6 +299,7 @@ void loadUISounds()
     SetMasterVolume(setting_volume);
 }
 
+//==unloading sounds
 void unloadUISounds()
 {
     if (uiClickLoaded)
@@ -361,6 +362,8 @@ void playCrashSound()
     }
 }
 
+//engine sound so it works coorectly
+//uses speed as an indicator to play correct sound clip
 void updateEngineSound(bool active)
 {
     if (!engineSoundLoaded) return;
@@ -1488,6 +1491,7 @@ void addSkidLine(float x1, float z1, float x2, float z2, float alpha)
     if (skid_count < max_skids) skid_count++;
 }
 
+//skid marks when player turns in fast speed
 void updateSkidMarks(float dt)
 {
     for (int i = 0; i < skid_count; i++)
@@ -1877,6 +1881,8 @@ void drawPassenger(float px, float pz)
     }
 }
 
+//drwaing settings screen
+//basic draw logic
 void drawSettingsScreen()
 {
     ClearBackground(BLACK);
@@ -1938,6 +1944,7 @@ void drawSettingsScreen()
     drawCentered("A = Left   |   D = Right   |   P = Pause   |   R = Reset", 464, 19, LIGHTGRAY);
 
     drawCentered("Press ESC or ENTER to return", 542, 22, WHITE);
+//making it look nice
 }
 
 void drawWastedScreen()
@@ -1984,6 +1991,8 @@ void drawSkidMarks()
         Vector3 startPos = { skid_x1[i], road_y + 0.08f, skid_z1[i] };
         Vector3 endPos = { skid_x2[i], road_y + 0.08f, skid_z2[i] };
         DrawLine3D(startPos, endPos, Fade(BLACK, skid_alpha[i]));
+        //drawing them
+        //they fade after some time(alpha)
     }
 }
 
@@ -2160,6 +2169,7 @@ void drawDirectionArrow()
     drawCentered(to_string(meters) + " m", 152, 18, DARKBLUE);
 }
 
+//hud that appears on top left of screen and bottom left
 void drawHUD()
 {
     drawString("Level " + to_string(level) + "/" + to_string(MAX_LEVELS), 10, 10, 20, DARKBLUE);
@@ -2249,6 +2259,8 @@ void drawHighScores(int startY)
     }
 }
 
+//stats screen
+//again basic draw logic
 void drawStatsScreen()
 {
     ClearBackground(BLACK);
@@ -2307,6 +2319,7 @@ void drawStatsScreen()
     drawHighScores(350);
 
     drawCentered("Press ENTER to go back", 555, 22, WHITE);
+//made it look nice by using curved rectangles
 }
 
 
@@ -2363,7 +2376,7 @@ int main()
         SetMouseOffset((int)(-winX), (int)(-winY));
         SetMouseScale(1.0f / winScale, 1.0f / winScale);
 
-        // ---------- update ----------
+        //------ update ----------
         if (state == menu)
         {
             if ((buttonClicked(playButton) || IsKeyPressed(KEY_ENTER)) && mapDataLoaded && modelsLoadedOK)
@@ -2469,6 +2482,7 @@ int main()
                 state = menu;
             }
         }
+        //button inputs/updating state of game
         else if (state == play)
         {
             if (IsKeyPressed(KEY_P))
