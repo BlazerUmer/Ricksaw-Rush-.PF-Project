@@ -29,6 +29,7 @@ const int stat_count = 5;
 #define MAX_GATES max_gates
 #define MAX_WALLS max_walls
 #define MAX_LEVELS max_levels
+
 #define NAME_LEN name_length
 #define MAX_SCORES max_score
 #define STAT_COUNT stat_count
