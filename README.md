@@ -16,7 +16,7 @@ A 3D arcade driving and passenger delivery game built in **C++** with **Raylib**
 https://mrblxze.itch.io/rickshaw-rush-3d
 
 ## Tech Stack
-- **Language:** C++
+- **Language:** C++, GLSL, C
 - **Framework:** Raylib (3D rendering, audio, input, windowing)
 - **3D Modeling & Texturing:** Blender (`.glb` binary exports tracked via Git LFS)
 - **IDE:** Visual Studio 2022 (`rickshaw_rush.sln`)
