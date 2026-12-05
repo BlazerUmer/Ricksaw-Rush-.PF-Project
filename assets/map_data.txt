@@ -8,6 +8,12 @@ GATE bhatti -409.75 0.31 646.80
 GATE delhi -278.14 0.31 765.19
 # GATE lohari NOT PLACED ON THE MAP YET (the gate object sits near world origin, outside the map)
 GATE mori -319.11 0.31 537.56
+GATE anarkali -315.38 0.31 625.02
+GATE chowk -381.61 0.31 570.30
+GATE bazar -332.44 0.31 628.33
 PICKUP bhatti -395.28 0.31 655.37
 PICKUP delhi -275.59 0.31 755.75
 PICKUP mori -307.97 0.31 543.68
+PICKUP anarkali -315.38 0.31 625.02
+PICKUP chowk -381.61 0.31 570.30
+PICKUP bazar -332.44 0.31 628.33

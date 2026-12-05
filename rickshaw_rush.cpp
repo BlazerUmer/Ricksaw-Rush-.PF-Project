@@ -57,6 +57,7 @@ const int stat_count = 5;
 #define REWARD_MEDIUM reward_medium
 #define REWARD_LONG reward_long
 #define BONUS_TIME bonus_time
+#define PICKUP_BONUS_TIME pickup_bonus_time
 #define STOP_RADIUS stop_rad
 #define HIT_MIN_SPEED min_hit_speed
 #define HIT_FINE fine
@@ -80,7 +81,12 @@ const float back = 8.0f;
 const float max_accel = 6.0f;         //max speed moving backwards or else keep moving back
 const float fric = 8.0f;            //fric as if stops moving comes to rest after time
 const float steer_speed = 100.0f;
-const float rick_rad = 1.75f;         //so that rick block and wall block 
+//ROAD WIDTH TUNING: smaller rick_rad = collision walls sit further back = wider road
+//(was 1.75f). Don't go much below ~1.1 or the rickshaw body will visibly clip into houses.
+const float rick_rad = 1.25f;         //so that rick block and wall block 
+//fraction of each wall's exported thickness that actually blocks the rickshaw
+//(1.0 = full thickness like before, smaller = walls pushed back further = wider road)
+const float wall_thickness_scale = 0.6f;
 //dont collide result in collision x 
 //distance to maintained fromm x thickness of wall
 const float wall = 0.93f;       //7% of speed lost after just scraping or touching the walls //change this for changing collision speed
@@ -92,14 +98,15 @@ const float medium_dis = 500.0f;
 const int reward_short = 200;
 const int reward_medium = 400;
 const int reward_long = 700;
-const float bonus_time = 20.0f;           //extra time if not completed with in limit 
+const float pickup_bonus_time = 10.0f;      //extra time added when picking up a passenger
+const float bonus_time = 40.0f;           //extra time added on delivery
 //wait_time: the fare shrinks the longer the passenger rides(rickshaw takes longer to deliver)
 const float wait_time = 60.0f;        //seconds until the passenger is at minimum mood
 const float fare_reduction = 0.5f;              //fare never drops below 50%
-// crash penalty
-const float min_hit_speed = 5.0f;         //slower bumps are not considered as fines
+// crash penalty (tuned so minor scrapes don't trigger crashes too often)
+const float min_hit_speed = 10.0f;        //slower bumps and scrapes are not counted as crashes
 const int fine = 20;
-const float max_hit = 1.0f;          //one fine per second at most
+const float max_hit = 2.0f;           //at most one crash fine every 2 seconds
 //minimap
 const int MINIMAP_SIZE = 170;
 const float MINIMAP_ZOOM = 0.85f;
@@ -107,8 +114,8 @@ const float MINIMAP_ZOOM = 0.85f;
 //-- map ----
 float gates[max_gates][2];                  //[gate index ][gx and  gz ]
 float pickup_spots[max_gates][2];           //open road spot infront of each gate
-//default time for each level 90,80,70
-const float default_time[max_levels] = { 90.0f, 80.0f, 70.0f };
+//default time for each level increased by 10s: 130, 120, 110
+const float default_time[max_levels] = { 130.0f, 120.0f, 110.0f };
 //number of passengers with wach level increases with level 
 const int default_target[max_levels] = { 3, 4, 5 };
 //max speed increases as delevires increases with levels
@@ -119,6 +126,7 @@ float gateDist[max_gates][max_gates];       //distance between every pair of gat
 // from other gate 
 float walls[max_walls][5];                  //[wall][ax,az ,bx,bz, thick]
 int wall_count = 0;
+const float wall_pushback = 0.0f;           //disabled; wall geometry is tuned directly in Blender/collision_walls.txt
 //- road centre line dashes (centerline_dashes.txt: DASH x y z yaw length) ----
 const int max_dashes = 1500;
 float dashes[max_dashes][4];                //x, z, yaw (degrees), length
@@ -201,7 +209,7 @@ float start_direction = 0.0f;
 float speed = 0.0f;
 //-- level settings ----
 int level = 1;
-float level_time = 90.0f;
+float level_time = 130.0f;
 int level_target = 3;
 float level_max_speed = 20.0f;
 //Adjustable driving and audio settings (changed from the Settings screen).
@@ -214,10 +222,11 @@ int settings_selection = 0;
 //-- mission ----
 int pickup_gate = 0;
 int drop_gate = 1;
+int last_stop_gate = -1;            //tracks the previous stop so stops don't repeat back-to-back
 bool has_passenger = false;
 int passenger_mesh = 0;             //passenger group index to choose random
 int cash = 0;
-float time_left = 90.0f;
+float time_left = 130.0f;
 float mission_time = 0.0f;                  //seconds since the current passenger got in
 int deliveries = 0;                         //deliveries in this level
 bool level_done = false;
@@ -251,11 +260,29 @@ float distanceSquared(float ax, float az, float bx, float bz)
 }
 int randomGateExcept(int excludedGate)
 {
+    if (gate_count <= 1) return 0;
     int selected;
     do
     {
         selected = GetRandomValue(0, gate_count - 1);
     } while (selected == excludedGate);
+    return selected;
+}
+
+//Picks a random gate avoiding both the active stop and the immediately preceding stop
+int pickNextGate(int avoidPrimary, int avoidPrevious)
+{
+    if (gate_count <= 1) return 0;
+    if (gate_count == 2)
+    {
+        return (avoidPrimary == 0) ? 1 : 0;
+    }
+
+    int selected;
+    do
+    {
+        selected = GetRandomValue(0, gate_count - 1);
+    } while (selected == avoidPrimary || selected == avoidPrevious);
     return selected;
 }
 //=====sounds====
@@ -483,6 +510,12 @@ bool loadMapData()
     return gate_count >= 2;
 
 }
+
+void pushWallsBack(float amount)
+{
+    (void)amount;
+}
+
 //---collisons walls 
 bool loadWalls()
 {
@@ -519,7 +552,7 @@ bool loadWalls()
     return false;
 }
 //-------------LEVELS
-//TIME 90
+//TIME 130
 //DELIVERIES 3
 //MAX_SPEED 20
 //--- road centre line dashes (centerline_dashes.txt: DASH x y z yaw length)
@@ -742,7 +775,7 @@ bool loadModels()
         float minY = groupBoxes[g].min.y;
         float height = groupBoxes[g].max.y - groupBoxes[g].min.y;
         float scale = (height > 0.0001f) ? (1.75f / height) : 1.0f;
-        
+
         //shift and scale every vertex so all passengers spawn at the exact same size and ground level
         for (int v = 0; v < passenger_model.meshes[m].vertexCount; v++)
         {
@@ -1167,7 +1200,8 @@ bool resolveWalls(float w[][5], int count, float& px, float& pz, float& spd)
         float distance = sqrt(dx * dx + dz * dz);
 
         //finds how close the rickshaw can get to the wall
-        float minimumDistance = RICKSHAW_RADIUS + w[i][THICK] * 0.5f;
+        //(only a fraction of the wall thickness blocks, so the road is wider)
+        float minimumDistance = RICKSHAW_RADIUS + w[i][THICK] * 0.5f * wall_thickness_scale;
 
         //minimum distance from wall otherwise which results in a collision
 
@@ -1380,9 +1414,10 @@ void startLevel(int n)
     hit_cooldown = 0.0f;
     hit_flash = 0.0f;
 
-    //Selects pickup and drop-off gates
+    //Selects pickup and drop-off gates without immediate back-to-back repeats
+    last_stop_gate = -1;
     pickup_gate = randomGateExcept(-1);
-    drop_gate = randomGateExcept(pickup_gate);
+    drop_gate = pickNextGate(pickup_gate, last_stop_gate);
 
     //Selects a random passenger
     pickRandomPassenger();
@@ -1440,10 +1475,12 @@ void updatePassenger(float dt, float px, float pz)
         {                                   //no passenger and picks up a passenger
             has_passenger = true;
             mission_time = 0.0f;
+            time_left += PICKUP_BONUS_TIME;
+            last_stop_gate = pickup_gate;
             playPickupSound();
 
-            //Selects a different drop-off gate
-            drop_gate = randomGateExcept(pickup_gate);
+            //Selects a drop-off gate that isn't the pickup gate or the previous stop
+            drop_gate = pickNextGate(pickup_gate, last_stop_gate);
         }
         else
         {                               //there is a passneger and you caryy further ops
@@ -1472,6 +1509,7 @@ void updatePassenger(float dt, float px, float pz)
 
             has_passenger = false;
             mission_time = 0.0f;
+            last_stop_gate = drop_gate;
 
             //Checks if the level is completed
 
@@ -1480,9 +1518,8 @@ void updatePassenger(float dt, float px, float pz)
                 level_done = true;
             }
 
-            //Selects the next passenger and pickup gate
-
-            pickup_gate = randomGateExcept(drop_gate);
+            //Selects the next pickup gate without repeating the drop-off or previous stop
+            pickup_gate = pickNextGate(drop_gate, last_stop_gate);
             pickRandomPassenger();
         }
     }
@@ -1955,7 +1992,7 @@ void drawSettingsScreen()
     drawCentered("A = Left   |   D = Right   |   P = Pause   |   R = Reset", 464, 19, LIGHTGRAY);
 
     drawCentered("Press ESC or ENTER to return", 542, 22, WHITE);
-//making it look nice
+    //making it look nice
 }
 
 void drawWastedScreen()
@@ -2245,7 +2282,7 @@ void drawHUD()
     drawString("W/S drive + reverse, A/D steer, P pause", 10, GetScreenHeight() - 28, 18, DARKBLUE);
     drawString("Fares: Rs. " + to_string(REWARD_SHORT) + " / " + to_string(REWARD_MEDIUM) + " / " + to_string(REWARD_LONG)
         + " (drops to " + to_string((int)(MIN_MOOD * 100)) + "% if you are slow)", 10, GetScreenHeight() - 52, 16, DARKGREEN);
-    drawString("Press P for Pause Menu.",10, GetScreenHeight() - 72, 16, DARKBLUE);
+    drawString("Press P for Pause Menu.", 10, GetScreenHeight() - 72, 16, DARKBLUE);
 
     drawMiniMap();
     drawDirectionArrow();
@@ -2336,7 +2373,7 @@ void drawStatsScreen()
     drawHighScores(350);
 
     drawCentered("Press ENTER to go back", 555, 22, WHITE);
-//made it look nice by using curved rectangles
+    //made it look nice by using curved rectangles
 }
 
 
@@ -2367,6 +2404,7 @@ int main()
         buildGateDistances();
         computePickupSpots();
         computeMapBounds();
+        pushWallsBack(wall_pushback);
     }
     loadHighScores(high_scores, high_names);
     loadStats(stats);

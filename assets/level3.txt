@@ -1,4 +1,4 @@
 # Level 3 - rush hour
-TIME 70
+TIME 110
 DELIVERIES 5
 MAX_SPEED 24
