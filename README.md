@@ -6,7 +6,7 @@ A 3D arcade driving and passenger delivery game built in **C++** with **Raylib**
 
 
 ## Features
-- **3D Lahore Street Environment:** Custom-modeled Anarkali-inspired street map (`rickshaw_map.glb`), animated rickshaw chassis (`rickshaw_main.glb`), independent spinning/steering wheels (`left_wheel.glb`, `right_wheel.glb`), and 3D passenger models (`passenger_male.glb`, `passenger_female.glb`, `passengers.glb`).
+- **3D Lahore Street Environment:** Custom-modeled Anarkali-inspired street map (`rickshaw_map.glb`), animated rickshaw chassis (`rickshaw_main.glb`) and 3D passenger models ('passengers.glb`).
 - **5-Passenger Delivery Loop:** Pick up passengers across the map and drop them off at target destination zones before the timer expires.
 - **Audio & Atmosphere:** Dynamic engine sound (`rickshaw_engine.mp3`), crash effects (`crash.ogg`), level completion audio (`level_completion.mp3`), custom GLSL fog shader, live minimap HUD, and a custom main menu screen (`main_menu.png`).
 - **Collision & Road Guidance:** Boundary and obstacle collision system driven by `collision_walls.txt` alongside road centerline dashes (`centerline_dashes.txt`).
