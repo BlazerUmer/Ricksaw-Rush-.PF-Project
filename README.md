@@ -12,7 +12,7 @@ A 3D arcade driving and passenger delivery game built in **C++** with **Raylib**
 - **Collision & Road Guidance:** Boundary and obstacle collision system driven by `collision_walls.txt` alongside road centerline dashes (`centerline_dashes.txt`).
 - **FullScreen Button** In settings a fullscreen button is available.
 
-##Itch
+## Itch
 https://mrblxze.itch.io/rickshaw-rush-3d
 
 ## Tech Stack
