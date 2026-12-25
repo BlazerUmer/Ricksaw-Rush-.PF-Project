@@ -1,4 +1,4 @@
-# Rickshaw Rush: Lahore
+# Rickshaw Rush Lahore
 
 A 3D arcade driving and passenger delivery game built in **C++** with **Raylib** and custom **Blender** 3D models, set on the streets of Lahore.
 
