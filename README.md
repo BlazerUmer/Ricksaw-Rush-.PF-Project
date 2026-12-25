@@ -64,7 +64,7 @@ git lfs pull
 3. Build and run (`Ctrl + F5`).
 4. Make sure the `assets/` folder remains in the same directory as the compiled `.exe` so models, textures, and audio files load cleanly.
 
-### Just Want to Play?
+### Just Want to Play
 Download the latest zip from the **Releases** page, extract it, and run the `.exe`. Keep the `assets` folder next to it.
 
 ## Controls
